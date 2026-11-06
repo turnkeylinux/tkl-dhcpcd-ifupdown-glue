@@ -36,7 +36,7 @@ alone is insufficient. Repeat with explicit resolver values, reapply the
 settings, and reboot. Verify `networking.service` succeeds after reboot.
 
 Use `ifutil.set_dhcp("eth0")` to return to DHCP. Confirm the static
-`eth0.ifupdown-ng` contribution disappears while the DHCP resolver works.
+`eth0.inet` contribution disappears while the DHCP resolver works.
 Exercise an empty DNS contribution and interface-down cleanup independently.
 IPv6 addresses in resolver data are covered by the executor test; a dual-stack
 network is required to establish actual IPv6 resolver reachability.
@@ -65,3 +65,24 @@ Detailed results and command logs are retained by the TurnKey orchestration
 repository in `reports/prestashop-qa-2026-11-06/network-runtime.md` and the
 QA host's `/home/admin/qa-network-20261106` directory. Preserve the failing
 baseline and rejected package-swap results alongside the corrected run.
+
+## Static and dynamic resolver coexistence
+
+In a disposable guest with Debian resolvconf installed, run the source-tree
+integration test as root:
+
+```sh
+sudo tests/resolvconf-priority.sh /usr/libexec/ifupdown-ng/dns
+```
+
+It temporarily registers distinct static, DHCP and DHCPv6 resolver records.
+The static resolver must lead the generated resolver list, remain present when
+three dynamic entries compete for libc's three slots, and disappear on teardown
+without removing either dynamic record. Cleanup restores the previous resolver
+file. Use a guest because the test briefly changes its active resolver list.
+
+The executor uses the established `.inet` contribution name to retain Debian's
+existing static-before-DHCP ordering. An arbitrary new suffix sorts into the
+catch-all group, allowing dynamic records to displace configured DNS entirely.
+This integration test exercises actual resolvconf ordering with both address
+families; it does not establish live DHCPv6 acquisition or IPv6 reachability.

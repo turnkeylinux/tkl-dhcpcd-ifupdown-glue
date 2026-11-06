@@ -41,7 +41,7 @@ class ResolverExecutorTests(unittest.TestCase):
         })
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(call, {
-            "args": ["-a", "eth0.ifupdown-ng"],
+            "args": ["-a", "eth0.inet"],
             "input": "nameserver 192.0.2.53\nnameserver 2001:db8::53\n"
                      "search shop.test internal.test\n"
                      "options timeout:1 attempts:2\n",
@@ -50,12 +50,12 @@ class ResolverExecutorTests(unittest.TestCase):
     def test_down_removes_only_this_interfaces_static_contribution(self):
         result, call = self.run_executor("down", {"IFACE": "enp1s0"})
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(call, {"args": ["-d", "enp1s0.ifupdown-ng"], "input": ""})
+        self.assertEqual(call, {"args": ["-d", "enp1s0.inet"], "input": ""})
 
     def test_empty_up_replaces_a_previous_contribution_with_empty_data(self):
         result, call = self.run_executor("up")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(call, {"args": ["-a", "eth0.ifupdown-ng"], "input": ""})
+        self.assertEqual(call, {"args": ["-a", "eth0.inet"], "input": ""})
 
     def test_unrelated_phases_do_no_resolver_work(self):
         for phase in ("depend", "create", "pre-up", "post-up", "pre-down", "post-down", ""):
