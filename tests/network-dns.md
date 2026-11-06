@@ -1,0 +1,67 @@
+# Static DNS regression
+
+Run the package tests with:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+The resolver executor tests cover the ifupdown-ng environment, IPv4/IPv6 DNS
+values, optional resolver fields, removal, empty replacement, unrelated phases
+and resolver-command failure. The package must install
+`/usr/libexec/ifupdown-ng/dns` with mode 0755.
+
+## Guest regression
+
+Use a disposable VM and its console. This test changes the guest's primary
+network configuration. Start with the delivered dual-stack interface stanzas
+on a working DHCP network. Record the image digest, package versions and
+`/etc/network/interfaces`, then run the networking function used by Confconsole:
+
+```python
+import sys
+sys.path.insert(0, "/usr/lib/confconsole")
+import ifutil
+
+address, mask, gateway, resolvers = ifutil.get_ipconf("eth0", True)
+print(address, mask, gateway, resolvers)
+# Select an unused address appropriate to this guest's network.
+print(ifutil.set_static("eth0", "10.0.2.16", mask, gateway, resolvers))
+```
+
+Check the assigned address and route, `/etc/resolv.conf`, `resolvconf -l`, a
+DNS lookup, and an HTTPS request to a known reachable service. The retained
+resolvers must appear in the active configuration. A successful return value
+alone is insufficient. Repeat with explicit resolver values, reapply the
+settings, and reboot. Verify `networking.service` succeeds after reboot.
+
+Use `ifutil.set_dhcp("eth0")` to return to DHCP. Confirm the static
+`eth0.ifupdown-ng` contribution disappears while the DHCP resolver works.
+Exercise an empty DNS contribution and interface-down cleanup independently.
+IPv6 addresses in resolver data are covered by the executor test; a dual-stack
+network is required to establish actual IPv6 resolver reachability.
+
+## Why the native executor is needed
+
+The v19 stack uses ifupdown-ng 0.12.1-7, whose legacy-hook environment omits
+`ADDRFAM`. Debian resolvconf 1.94 checks that variable before registering static
+DNS. The new native executor bridges the existing interface options to
+resolvconf and removes only its own interface contribution on teardown.
+
+The maintained traditional `ifupdown` package was trialed as an alternative.
+It restored static DNS, but the shipped DHCPv6 stanza then failed with
+`No DHCPv6 client software found!` when using dhcpcd-base. Keeping the existing
+network stack avoids a wider DHCP client/configuration migration.
+
+## Recorded diagnostic run
+
+The November 2026 incident fixture uses the published PrestaShop PVE root with
+SHA-256 `52611b7836aebf57503d4c1cb6a678188b1f68e73e77195f5ae35f9ee91eeae0`
+in QEMU TCG with Debian kernel 6.12.115+deb13.1-amd64. Serial console access and
+masked firstboot are diagnostic instrumentation. This is networking regression
+evidence; release acceptance also needs the supported image's normal setup.
+
+Detailed results and command logs are retained by the TurnKey orchestration
+repository in `reports/prestashop-qa-2026-11-06/network-runtime.md` and the
+QA host's `/home/admin/qa-network-20261106` directory. Preserve the failing
+baseline and rejected package-swap results alongside the corrected run.

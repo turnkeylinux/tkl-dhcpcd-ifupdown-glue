@@ -1,0 +1,8 @@
+tkl-dhcpcd-ifupdown-glue 0.1.4
+============================
+
+Fix static DNS integration with ifupdown-ng. Register interface DNS settings
+through a native executor so changing from DHCP to a static address retains
+the selected resolver. Remove the contribution on interface teardown.
+
+Depend on a resolvconf implementation and include focused lifecycle tests.

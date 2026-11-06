@@ -4,6 +4,7 @@ Priority: optional
 Maintainer: Jeremy Davis <jeremy@turnkeylinux.org>
 Build-Depends:
  debhelper-compat (= 13),
+ python3,
 Standards-Version: 4.7.2
 Vcs-Git: https://github.com/turnkeylinux/tkl-dhcpcd-ifupdown-glue.git
 Vcs-Browser: https://github.com/turnkeylinux/tkl-dhcpcd-ifupdown-glue
@@ -13,11 +14,15 @@ Package: tkl-dhcpcd-ifupdown-glue
 Architecture: all
 Depends:
  ${misc:Depends},
+ resolvconf,
 Recommends:
  dhcpcd-base,
  ifupdown-ng,
  ifupdown-ng-compat,
-Description: Glue hooks to sync dhcpcd.conf & /etc/network/interfaces
+Description: DHCP and DNS integration for ifupdown-ng
+ Registers static DNS settings with resolvconf when interfaces are raised
+ and removes their resolver contribution when interfaces are lowered.
+ .
  Provides ifupdown glue hook scripts to keep dhcpcd.conf and
  /etc/network/interfaces in sync.
  .

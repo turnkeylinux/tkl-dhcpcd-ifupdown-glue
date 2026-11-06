@@ -1,0 +1,32 @@
+#!/bin/sh
+# ifupdown-ng does not set ADDRFAM for Debian's legacy resolvconf hooks.
+# Keep its resolver contribution separate from DHCP and other interfaces.
+set -eu
+set -f
+
+case "${PHASE:-}" in
+    up)
+        : "${IFACE:?Missing interface name}"
+        {
+            for server in ${IF_DNS_NAMESERVERS:-} ${IF_DNS_NAMESERVER:-}; do
+                printf 'nameserver %s\n' "$server"
+            done
+            if [ -n "${IF_DNS_DOMAIN:-}" ]; then
+                printf 'domain %s\n' "$IF_DNS_DOMAIN"
+            fi
+            if [ -n "${IF_DNS_SEARCH:-}" ]; then
+                printf 'search %s\n' "$IF_DNS_SEARCH"
+            fi
+            if [ -n "${IF_DNS_SORTLIST:-}" ]; then
+                printf 'sortlist %s\n' "$IF_DNS_SORTLIST"
+            fi
+            if [ -n "${IF_DNS_OPTIONS:-}" ]; then
+                printf 'options %s\n' "$IF_DNS_OPTIONS"
+            fi
+        } | resolvconf -a "$IFACE.ifupdown-ng"
+        ;;
+    down)
+        : "${IFACE:?Missing interface name}"
+        resolvconf -d "$IFACE.ifupdown-ng"
+        ;;
+esac
