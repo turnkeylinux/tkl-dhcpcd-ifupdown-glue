@@ -1,0 +1,3 @@
+Preserve all configured DNS servers across separate IPv4 and IPv6 stanzas.
+Query the interfaces file selected by ifupdown-ng instead of relying on its
+environment, which retains only the last occurrence of a resolver option.

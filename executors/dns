@@ -7,8 +7,16 @@ set -f
 case "${PHASE:-}" in
     up)
         : "${IFACE:?Missing interface name}"
+        nameservers="${IF_DNS_NAMESERVERS:-} ${IF_DNS_NAMESERVER:-}"
+        if [ -n "${INTERFACES_FILE:-}" ]; then
+            # The environment contains only the last occurrence of an option.
+            # Query the same input file to retain servers from both IP stanzas.
+            nameservers=$(ifquery -l -i "$INTERFACES_FILE" -p dns-nameservers "$IFACE")
+            singular=$(ifquery -l -i "$INTERFACES_FILE" -p dns-nameserver "$IFACE")
+            nameservers="$nameservers $singular"
+        fi
         {
-            for server in ${IF_DNS_NAMESERVERS:-} ${IF_DNS_NAMESERVER:-}; do
+            for server in $nameservers; do
                 printf 'nameserver %s\n' "$server"
             done
             if [ -n "${IF_DNS_DOMAIN:-}" ]; then

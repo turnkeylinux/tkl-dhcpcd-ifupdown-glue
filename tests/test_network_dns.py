@@ -12,7 +12,8 @@ EXECUTOR = (Path(__file__).resolve().parents[1] /
 
 
 class ResolverExecutorTests(unittest.TestCase):
-    def run_executor(self, phase, values=None, resolver_status=0):
+    def run_executor(self, phase, values=None, resolver_status=0,
+                     query_values=None, query_status=0):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             call = root / "call.json"
@@ -25,9 +26,21 @@ class ResolverExecutorTests(unittest.TestCase):
                 "sys.exit(int(os.environ['QA_STATUS']))\n"
             )
             resolver.chmod(0o755)
+            query = root / "ifquery"
+            query.write_text(
+                "#!/usr/bin/python3\n"
+                "import json, os, sys\n"
+                "assert sys.argv[1:4] == ['-l', '-i', os.environ['INTERFACES_FILE']]\n"
+                "assert sys.argv[4] == '-p' and sys.argv[6:] == [os.environ['IFACE']]\n"
+                "print(json.loads(os.environ['QA_QUERY_VALUES']).get(sys.argv[5], ''))\n"
+                "sys.exit(int(os.environ['QA_QUERY_STATUS']))\n"
+            )
+            query.chmod(0o755)
             env = {"PATH": str(root) + ":/usr/bin:/bin", "IFACE": "eth0",
                    "PHASE": phase, "QA_CALL": str(call),
-                   "QA_STATUS": str(resolver_status)}
+                   "QA_STATUS": str(resolver_status),
+                   "QA_QUERY_VALUES": json.dumps(query_values or {}),
+                   "QA_QUERY_STATUS": str(query_status)}
             env.update(values or {})
             result = subprocess.run([str(EXECUTOR)], env=env, input="",
                                     text=True, capture_output=True)
@@ -51,6 +64,26 @@ class ResolverExecutorTests(unittest.TestCase):
         result, call = self.run_executor("down", {"IFACE": "enp1s0"})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(call, {"args": ["-d", "enp1s0.inet"], "input": ""})
+
+    def test_all_configured_servers_replace_last_stanza_environment(self):
+        result, call = self.run_executor("up", {
+            "INTERFACES_FILE": "/fixture/custom interfaces",
+            "IF_DNS_NAMESERVERS": "2001:db8::53",
+            "IF_DNS_NAMESERVER": "192.0.2.54",
+        }, query_values={
+            "dns-nameservers": "192.0.2.53\n2001:db8::53",
+            "dns-nameserver": "192.0.2.54",
+        })
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(call["input"], "nameserver 192.0.2.53\n"
+                         "nameserver 2001:db8::53\nnameserver 192.0.2.54\n")
+
+    def test_query_failure_preserves_existing_resolver_contribution(self):
+        result, call = self.run_executor("up", {
+            "INTERFACES_FILE": "/fixture/interfaces",
+        }, query_status=7)
+        self.assertEqual(result.returncode, 7)
+        self.assertIsNone(call)
 
     def test_empty_up_replaces_a_previous_contribution_with_empty_data(self):
         result, call = self.run_executor("up")

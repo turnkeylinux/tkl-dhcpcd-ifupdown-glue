@@ -21,6 +21,8 @@ resolver options with resolvconf when the interface comes up. Taking the
 interface down removes that interface's static contribution while preserving
 DHCP and other interfaces' resolver records. IPv4 and IPv6 resolver addresses
 are supported.
+Nameservers from separate IPv4 and IPv6 stanzas are retained, including when
+an alternate interfaces file is selected with `ifup -i`.
 
 For existing installations, install the package update through the TurnKey
 APT repository once it is published. Reapply the network settings through

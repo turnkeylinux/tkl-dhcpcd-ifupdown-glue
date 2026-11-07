@@ -41,6 +41,18 @@ Exercise an empty DNS contribution and interface-down cleanup independently.
 IPv6 addresses in resolver data are covered by the executor test; a dual-stack
 network is required to establish actual IPv6 resolver reachability.
 
+Configure different nameservers in separate `inet` and `inet6` stanzas for one
+interface. Bring it up with the real `ifup` command and verify that both servers
+appear in its resolvconf contribution. Repeat with the stanza order reversed,
+the singular `dns-nameserver` spelling and an alternate file selected with
+`ifup -i`. The native query must read that selected file. Verify interface-down
+cleanup preserves other interfaces' resolver records, then reboot and read back
+the configured address and both servers.
+
+This case catches a second ifupdown-ng compatibility difference: the executor's
+environment retains only the last occurrence of a resolver option. A test that
+places IPv4 and IPv6 server addresses in one stanza cannot detect that loss.
+
 ## Why the native executor is needed
 
 The v19 stack uses ifupdown-ng 0.12.1-7, whose legacy-hook environment omits
